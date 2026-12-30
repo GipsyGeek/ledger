@@ -1,0 +1,30 @@
+:root{--bg:#05010f;--panel:#120a28cc;--line:#8b3dff55;--blue:#3b5bff;--violet:#8b3dff;--pink:#e05cff;--text:#f6f2ff;--muted:#b4a9d9;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(60vw 40vw at 100% 30%,#8b3dff30,transparent),radial-gradient(50vw 40vw at 0 80%,#3b5bff28,transparent),var(--bg);color:var(--text);font:16px/1.5 Outfit,system-ui,sans-serif;min-height:100vh}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:4px;overflow-x:auto;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#05010fe6;backdrop-filter:blur(10px)}
+button{font:600 15px Outfit,sans-serif;color:#fff;background:linear-gradient(100deg,var(--blue),var(--violet),var(--pink));border:0;border-radius:8px;padding:10px 18px;cursor:pointer;white-space:nowrap}
+nav button,.ghost{background:none;color:var(--muted)}nav [aria-current=true]{color:#fff;box-shadow:inset 0 -3px var(--pink)}
+:focus-visible{outline:2px solid var(--pink)}
+.hero{position:relative;overflow:hidden;padding:56px max(20px,calc(50% - 550px)) 80px;isolation:isolate}
+.hero::before,.hero::after{content:"";position:absolute;inset:-20% -10%;z-index:-1}
+.hero::before{background:radial-gradient(ellipse 45% 30% at 25% 70%,#3b5bffaa,transparent),radial-gradient(ellipse 45% 35% at 75% 45%,#c04cffaa,transparent);animation:drift 12s ease-in-out infinite alternate}
+.hero::after{background:radial-gradient(#b98cff 1.4px,transparent 2px) 0 0/14px 14px;mask-image:radial-gradient(ellipse 60% 30% at 60% 68%,#000,transparent);transform:rotate(-7deg)}
+@keyframes drift{to{transform:translate(5%,-6%)}}@media(prefers-reduced-motion:reduce){.hero::before{animation:none}}
+h1{font-size:clamp(3rem,9vw,5.5rem);font-weight:800;margin:0;line-height:1.05}h2{font-size:1.2rem;margin:0 0 12px}
+main{max-width:1140px;margin:auto;padding:20px}.auth{min-height:100vh}.auth form{display:grid;max-width:380px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:24px;margin-bottom:28px}
+.stat b{display:block;font-size:2.3rem;font-weight:800}.stat span{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 18px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+label{display:grid;gap:4px;color:var(--muted)}input,select{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0b0520;color:var(--text)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+.win{color:#4dffb4}.loss{color:#ff5c8a}
+.muted,.card span,.card small,.trade small,.bar small{color:var(--muted)}
+.chips,.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.chips [aria-pressed=false]{background:var(--panel);color:var(--muted)}.filters>*{flex:1 1 140px;width:auto}
+.profit h2{font-size:3rem;margin:0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}.cards.two{grid-template-columns:1fr 1fr}
+.card{display:grid;align-content:start;background:var(--panel);border-radius:12px;padding:12px;min-width:0}.card b{font-size:clamp(1.05rem,4.5vw,1.7rem)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.trade{padding:10px 0;border-bottom:1px solid var(--line)}.trade button{padding:0 6px}
+.bar{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;margin:8px 0}.bar i{height:8px;background:#fff1;border-radius:4px}.bar em{display:block;height:100%;border-radius:4px;background:currentColor}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:10px;text-align:center}.cal div{min-height:54px;border-radius:8px;padding:4px}.cal div small{display:block;font-size:.75rem}
+.cal .win{background:#4dffb422}.cal .loss{background:#ff5c8a22}
+@media(max-width:700px){nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}nav button{padding:8px 12px}main{padding:14px 14px 90px}.hero{padding-top:28px;padding-bottom:36px}.auth{padding-top:56px}}
