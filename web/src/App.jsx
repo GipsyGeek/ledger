@@ -6,7 +6,7 @@ const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_
 const money = n => (n < 0 ? '-$' : '$') + Math.abs(Number(n || 0)).toFixed(2)
 const sum = (a, k) => a.reduce((s, x) => s + Number(x[k] || 0), 0)
 const tabs = ['Overview', 'Journal', 'Calendar', 'Accounts', 'Journeys', 'Finance', 'Alerts']
-const tables = ['trading_accounts', 'journeys', 'trades', 'expenses', 'payouts', 'trade_events', 'cash_transactions']
+const tables = ['trading_accounts', 'journeys', 'trades', 'expenses', 'payouts', 'trade_events', 'cash_transactions', 'trade_notes']
 
 async function all(t) {
   let out = []
@@ -84,7 +84,7 @@ export default function App() {
   if (recovering) return <main className="hero auth"><Form label="Set new password" fields={[['password', 'New password', 'password']]}
     onSave={async v => { const { error } = await db.auth.updateUser(v); if (!error) setRecovering(false); return error }} /></main>
 
-  const { trading_accounts: acc, journeys, trades, expenses, payouts, trade_events: events, cash_transactions: cash } = d
+  const { trading_accounts: acc, journeys, trades, expenses, payouts, trade_events: events, cash_transactions: cash, trade_notes: notes } = d
   const accOf = id => acc.find(a => a.id === id) || {}
   const isFunded = t => accOf(t.account_id).stage === 'funded'
   const funded = sum(trades.filter(isFunded), 'net'), sim = sum(trades.filter(t => accOf(t.account_id).stage?.startsWith('phase')), 'net')
@@ -115,8 +115,9 @@ export default function App() {
       {err && <p className="panel loss" role="alert">{err}</p>}
       {(tab === 'Overview' || tab === 'Journal' || tab === 'Calendar') && <select aria-label="Account" value={pick} onChange={e => setPick(e.target.value)}>
         <option value="">All accounts</option>{acc.map(a => <option key={a.id} value={a.id}>{a.name} ({a.stage})</option>)}</select>}
-      {tab === 'Overview' && <Overview trades={shown} accounts={shownAcc} cash={cash} />}
-      {tab === 'Journal' && <><button className="ghost" onClick={csv}>Export all as CSV</button><Journal trades={shown} accounts={shownAcc}
+      {tab === 'Overview' && <Overview trades={shown} accounts={shownAcc} cash={cash} notes={notes} />}
+      {tab === 'Journal' && <><button className="ghost" onClick={csv}>Export all as CSV</button><Journal trades={shown} accounts={shownAcc} notes={notes}
+        onNote={async v => { const { error } = await db.from('trade_notes').upsert(v, { onConflict: 'trade_id' }); if (!error) load(); return error }}
         onLog={async v => { const { error } = await db.from('trades').insert({ ...v, user_id: uid }); if (!error) load(); return error }}
         onDelete={async id => { const { error } = await db.from('trades').delete().eq('id', id); if (error) setErr(error.message); else load() }} /></>}
       {tab === 'Calendar' && <Calendar trades={shown} />}

@@ -14,7 +14,44 @@ const held = t => { const m = Math.round((new Date(t.closed) - new Date(t.opened
 const Card = ({ label, value, sub, n }) => <div className="card"><span>{label}</span><b className={n === undefined ? '' : cls(n)}>{value}</b><small>{sub}</small></div>
 const Pick = ({ value, set, options }) => <select value={value} onChange={e => set(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
 
-export function Overview({ trades, accounts, cash }) {
+const SETUPS = ['', 'Breakout', 'Pullback', 'Reversal', 'Trend', 'Range', 'News', 'No setup']
+const MOODS = ['', 'Calm', 'Confident', 'Unsure', 'FOMO', 'Frustrated', 'Bored']
+const MISTAKES = ['Entered early', 'Chased price', 'Moved stop', 'Closed early', 'Too big', 'Revenge trade', 'Broke my rules']
+
+function Note({ trade, note = {}, onNote }) {
+  const [msg, setMsg] = useState('')
+  async function save(e) {
+    e.preventDefault()
+    const f = new FormData(e.target)
+    const error = await onNote({ ...Object.fromEntries(f), mistakes: f.getAll('mistakes'), trade_id: trade.id })
+    setMsg(error ? error.message : 'Saved')
+  }
+  const choose = (name, label, options) => <label>{label}<select name={name} defaultValue={note[name] || ''}>{options.map(o => <option key={o} value={o}>{o || 'Not set'}</option>)}</select></label>
+  return <form className="note" onSubmit={save} onChange={() => setMsg('')}>
+    <label>Why did you enter?<textarea name="reason" rows="3" defaultValue={note.reason} /></label>
+    {choose('setup', 'Setup', SETUPS)}
+    {choose('mood', 'How did you feel?', MOODS)}
+    <fieldset><legend>Mistakes</legend>{MISTAKES.map(m => <label key={m}><input type="checkbox" name="mistakes" value={m} defaultChecked={note.mistakes?.includes(m)} />{m}</label>)}</fieldset>
+    <label>What did you learn?<textarea name="lesson" rows="2" defaultValue={note.lesson} /></label>
+    <button>Save note</button><p role="status">{msg}</p></form>
+}
+
+function Habits({ trades, notes }) {
+  const pairs = trades.map(t => [t, notes.find(n => n.trade_id === t.id)]).filter(p => p[1])
+  const rank = keys => Object.entries(pairs.reduce((o, [t, n]) => { keys(n).filter(Boolean).forEach(k => (o[k] ||= []).push(t)); return o }, {}))
+    .map(([k, a]) => [k, total(a), a.length]).sort((a, b) => a[1] - b[1])
+  return <section className="panel"><h3>Your habits</h3>
+    {!pairs.length && <p className="muted">Open a trade in Journal and add a note to start.</p>}
+    {[['Mistakes', n => n.mistakes || []], ['Setups', n => [n.setup]], ['Feelings', n => [n.mood]]].map(([title, keys]) => {
+      const rows = rank(keys)
+      return rows.length > 0 && <div key={title}><p className="muted">{title}</p>
+        {rows.map(([k, n, c]) => <div className="row" key={k}><span>{k} <small>×{c}</small></span><b className={cls(n)}>{$(n)}</b></div>)}</div>
+    })}
+    {pairs.length > 0 && <small className="muted">From {pairs.length} of {trades.length} trades. A few trades are not yet a pattern.</small>}
+  </section>
+}
+
+export function Overview({ trades, accounts, cash, notes }) {
   const [days, setDays] = useState(0)
   const list = byTime(since(trades, days))
   const start = accounts.reduce((s, a) => s + Number(byTime(cash.filter(c => c.account_id === a.id).map(c => ({ ...c, closed: c.at }))).find(c => c.amount > 0)?.amount || 0), 0)
@@ -59,11 +96,13 @@ export function Overview({ trades, accounts, cash }) {
     {dayList.length > 0 && <div className="cards two">
       {[['Best day', dayList[0]], ['Worst day', dayList.at(-1)]].map(([l, [d, n]]) => <Card key={l} label={l} n={n} value={$(n)} sub={fmt(d, { month: 'short', day: 'numeric' })} />)}
     </div>}
+    <Habits trades={list} notes={notes} />
     <p className="muted">{list.length < 20 ? `Patterns need more history: ${list.length} of 20 trades.` : ['buy', 'sell'].map(s => `${s} trades: ${$(total(list.filter(t => t.side === s)))}`).join(', ')}</p>
   </>
 }
 
-export function Journal({ trades, accounts, onLog, onDelete }) {
+export function Journal({ trades, accounts, notes, onNote, onLog, onDelete }) {
+  const [sel, setSel] = useState(null)
   const [f, setF] = useState({ days: '30', symbol: '', side: '', result: '', q: '', sort: 'new' })
   const [open, setOpen] = useState(false)
   const [msg, setMsg] = useState('')
@@ -105,11 +144,13 @@ export function Journal({ trades, accounts, onLog, onDelete }) {
     {!list.length && <p className="panel">No trades match these filters.</p>}
     {Object.entries(group(list, day)).map(([d, a]) => <section key={d}>
       <h3 className="row">{fmt(d, { weekday: 'short', month: 'short', day: 'numeric' })}<span className={cls(total(a))}>{$(total(a))}</span></h3>
-      <div className="panel">{a.map(t => <div className="row trade" key={t.id}>
+      <div className="panel">{a.map(t => <div key={t.id}><div className="row trade" role="button" tabIndex="0" aria-expanded={sel === t.id}
+        onClick={() => setSel(sel === t.id ? null : t.id)} onKeyDown={e => e.key === 'Enter' && setSel(sel === t.id ? null : t.id)}>
         <div><b>{t.symbol}</b> <small>{t.side} {t.volume}</small><br /><small>{t.position_id
           ? `${fmt(t.opened, { hour: '2-digit', minute: '2-digit' })} to ${fmt(t.closed, { hour: '2-digit', minute: '2-digit' })}, ${held(t)}`
-          : <>Logged by hand <button className="ghost" onClick={() => confirm('Delete this trade?') && onDelete(t.id)}>Delete</button></>}</small></div>
-        <b className={cls(t.net)}>{$(Number(t.net))}</b></div>)}</div>
+          : <>Logged by hand <button className="ghost" onClick={e => { e.stopPropagation(); if (confirm('Delete this trade?')) onDelete(t.id) }}>Delete</button></>}</small></div>
+        <b className={cls(t.net)}>{$(Number(t.net))}<br /><small className="muted">{notes.some(n => n.trade_id === t.id) ? 'Edit note' : 'Add note'}</small></b></div>
+        {sel === t.id && <Note trade={t} note={notes.find(n => n.trade_id === t.id)} onNote={onNote} />}</div>)}</div>
     </section>)}
   </>
 }

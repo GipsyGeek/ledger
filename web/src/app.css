@@ -28,3 +28,6 @@ label{display:grid;gap:4px;color:var(--muted)}input,select{font:inherit;width:10
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:10px;text-align:center}.cal div{min-height:54px;border-radius:8px;padding:4px}.cal div small{display:block;font-size:.75rem}
 .cal .win{background:#4dffb422}.cal .loss{background:#ff5c8a22}
 @media(max-width:700px){nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}nav button{padding:8px 12px}main{padding:14px 14px 90px}.hero{padding-top:28px;padding-bottom:36px}.auth{padding-top:56px}}
+.trade{cursor:pointer}.note{display:grid;gap:12px;padding:14px 0}
+textarea{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0b0520;color:var(--text)}
+fieldset{border:1px solid var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:10px}fieldset label{display:flex;align-items:center;gap:6px}fieldset input{width:auto}
